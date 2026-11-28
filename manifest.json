@@ -1,0 +1,17 @@
+{
+  "name": "DSW Piecework & Split Compiler",
+  "short_name": "DSW Compiler",
+  "description": "FedEx DSW Piecework Calculator, N-Way Split Engine & UKG Kronos Batch Consolidator",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0d9488",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

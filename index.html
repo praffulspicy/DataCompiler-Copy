@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSW Piecework &amp; Split Compiler v3.0 | Payroll Automation</title>
+  <meta name="description" content="Enterprise FedEx Daily Service Worksheet (DSW) Piecework &amp; Split Compiler. Automates N-way route splits, vehicle pay-type rules, and UKG Kronos batch exports." />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:title" content="DSW Piecework &amp; Split Compiler v3.0" />
+  <meta property="og:description" content="FedEx DSW piecework calculator, N-way split engine, and UKG Kronos consolidator." />
+  <meta property="og:type" content="website" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <meta name="theme-color" content="#0d9488" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">DSW Compiler</div>
+          <div class="brand-ver">Payroll Suite v3.0</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-label">Workspace</div>
+        <button class="tab-btn active" data-tab="tabReview">
+          <span>📋 Data File Audit</span>
+          <span class="tab-count" id="countReview">0</span>
+        </button>
+        <button class="tab-btn" data-tab="tabMulti">
+          <span>🔀 Multi-Route Summary</span>
+          <span class="tab-count" id="countMulti">0</span>
+        </button>
+        <button class="tab-btn" data-tab="tabUkg">
+          <span>🚀 UKG Import Preview</span>
+          <span class="tab-count" id="countUkg">0</span>
+        </button>
+        <button class="tab-btn" data-tab="tabDir">
+          <span>👥 Directory &amp; Routes</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="btnInstallApp" class="side-action side-install hidden">⬇ Install Desktop App</button>
+        <button id="btnRulesHelp" class="side-action">📘 Split &amp; Pay Rules</button>
+        <button id="btnClear" class="side-action side-danger">🗑 Reset Workspace</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-area">
+      <!-- Top Action Header -->
+      <header class="main-header">
+        <div>
+          <h1>Piecework &amp; Split Compiler</h1>
+          <p class="subtitle">N-Way Split Reconciliation &bull; Vehicle &amp; Pay-Type Rules &bull; UKG Batch Export</p>
+        </div>
+        <div class="export-buttons">
+          <button id="btnThemeToggle" class="btn btn-theme" title="Toggle Dark / Light Mode">🌙 Dark Mode</button>
+          <button id="btnCompile" class="btn btn-primary" disabled>⚡ Compile UKG Data</button>
+          <button id="btnExportAudit" class="btn btn-secondary" disabled>📊 Export Audit Excel</button>
+          <button id="btnExportUkg" class="btn btn-success" disabled>📥 Export UKG Excel</button>
+        </div>
+      </header>
+
+      <div class="content-wrap">
+        <!-- Step Setup Cards -->
+        <section class="card setup-grid">
+          <div class="setup-item">
+            <div class="step-label"><span class="step-num">1</span> Load UKG Data File (.xls / .xlsx / .csv)</div>
+            <div id="dropZoneUkg" class="drop-zone">
+              <input type="file" id="fileUkg" accept=".xls,.xlsx,.csv" hidden />
+              <span class="drop-icon">📄</span>
+              <span id="ukgStatus" class="drop-text">Click or drag &amp; drop UKG export file here</span>
+            </div>
+          </div>
+
+          <div class="setup-item">
+            <div class="step-label"><span class="step-num">2</span> Load FedEx DSW Raw File (.xls / .xlsx)</div>
+            <div id="dropZoneDsw" class="drop-zone">
+              <input type="file" id="fileDsw" accept=".xls,.xlsx" hidden />
+              <span class="drop-icon">📂</span>
+              <span id="dswStatus" class="drop-text">Click or drag &amp; drop FedEx DSW file here</span>
+            </div>
+          </div>
+
+          <div class="setup-item">
+            <div class="step-label"><span class="step-num">3</span> Terminal, Contractor &amp; Pay Date</div>
+            <div class="inline-controls">
+              <select id="selectTerminal" class="input-control">
+                <option value="">-- Auto-Detect on Load --</option>
+                <option value="Burbank">Burbank &mdash; Laksh Inc (QSNV)</option>
+                <option value="Arcadia">Arcadia &mdash; Laksh Inc (ZARC)</option>
+                <option value="Ventura">Ventura &mdash; Viewfinder Inc (ZVEN)</option>
+              </select>
+              <input type="text" id="inputPayDate" class="input-control mono" placeholder="MM/DD/YYYY" title="Pay Date" />
+            </div>
+          </div>
+
+          <div class="setup-item">
+            <div class="step-label"><span class="step-num">4</span> Optional: Custom Employee Directory</div>
+            <div id="dropZoneEmp" class="drop-zone">
+              <input type="file" id="fileEmp" accept=".xls,.xlsx" hidden />
+              <span id="empStatus" class="drop-text">119 Employees &bull; 72 Routes Loaded (Built-in)</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- KPI Metrics Strip -->
+        <section class="kpi-strip">
+          <div class="kpi-card">
+            <span class="kpi-label">Active Routes / Splits</span>
+            <span id="kpiRoutes" class="kpi-value">0</span>
+          </div>
+          <div class="kpi-card kpi-purple">
+            <span class="kpi-label">Multi-Route Drivers</span>
+            <span id="kpiMulti" class="kpi-value text-purple">0</span>
+          </div>
+          <div class="kpi-card kpi-amber">
+            <span class="kpi-label">Pending Vehicle Toggle</span>
+            <span id="kpiPendingVehicle" class="kpi-value text-amber">0</span>
+          </div>
+          <div class="kpi-card kpi-red">
+            <span class="kpi-label">Unmatched Drivers</span>
+            <span id="kpiUnmatched" class="kpi-value text-red">0</span>
+          </div>
+          <div class="kpi-card kpi-teal">
+            <span class="kpi-label">UKG Export Lines</span>
+            <span id="kpiUkgLines" class="kpi-value text-teal">0</span>
+          </div>
+        </section>
+
+        <!-- Gate Alert Banner -->
+        <div id="gateBanner" class="alert-banner hidden"></div>
+
+        <!-- Tab 1: Data File Audit -->
+        <section id="tabReview" class="tab-panel active card">
+          <div class="panel-header">
+            <div>
+              <h2>DSW Data File Audit</h2>
+              <p class="hint">For every <strong>Split Route</strong>, select <strong>Same Vehicle</strong> or <strong>Different Vehicle</strong> per driver before compiling.</p>
+            </div>
+            <div class="legend">
+              <span class="badge badge-blue">Split Route Total</span>
+              <span class="badge badge-purple">Multi-Route Driver (2+ Routes)</span>
+              <span class="badge badge-orange">Miles &gt;115 Adjusted</span>
+              <span class="badge badge-red">Unmatched Driver</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="tblReview">
+              <thead>
+                <tr>
+                  <th>WA#</th>
+                  <th>Route Code</th>
+                  <th>Role</th>
+                  <th>Same or Diff Vehicle <span class="req">*Splits</span></th>
+                  <th>Driver Name (DSW)</th>
+                  <th>Matched UKG Name (ID)</th>
+                  <th class="num">Disp</th>
+                  <th class="num">Del Stps</th>
+                  <th class="num">PU Stps</th>
+                  <th class="num">Total Stps</th>
+                  <th class="num">Act Del Pkgs</th>
+                  <th class="num">Act PU Pkgs</th>
+                  <th class="num">Large Pkg</th>
+                  <th class="num">Rtn Pkg</th>
+                  <th class="num">Miles</th>
+                  <th>Pay Rule Applied</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyReview">
+                <tr><td colspan="16" class="empty-cell">Load a FedEx Daily Service Worksheet (.xls or .xlsx) above to begin.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Tab 2: Multi-Route Summary -->
+        <section id="tabMulti" class="tab-panel card">
+          <div class="panel-header">
+            <div>
+              <h2>Multi-Route &amp; Split Driver Consolidation</h2>
+              <p class="hint">Drivers who ran 2 or 3+ routes are automatically combined into 1 UKG entry per pay category.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="tblMulti">
+              <thead>
+                <tr>
+                  <th>Driver (UKG Name)</th>
+                  <th>Emp ID</th>
+                  <th>Routes Worked</th>
+                  <th>Primary Route (Cost Center 2)</th>
+                  <th class="num">Disp Total</th>
+                  <th class="num">Large Pkg Total</th>
+                  <th class="num">Rtn Pkg Total</th>
+                  <th class="num">Miles Total</th>
+                  <th class="num">Stops Total</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyMulti">
+                <tr><td colspan="9" class="empty-cell">No multi-route drivers detected yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Tab 3: UKG Import Preview -->
+        <section id="tabUkg" class="tab-panel card">
+          <div class="panel-header">
+            <div>
+              <h2>UKG Import Preview (Consolidated &mdash; Zero Duplicates)</h2>
+              <p class="hint">Ready for direct UKG Kronos upload. Helpers, Trainees, and Managers are excluded from piecework.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="tblUkg">
+              <thead>
+                <tr>
+                  <th>Employee Id</th>
+                  <th>EIN Name</th>
+                  <th>Pay Date</th>
+                  <th class="num">Piece Quantity</th>
+                  <th>Cost Center 1</th>
+                  <th>Cost Center 2</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyUkg">
+                <tr><td colspan="6" class="empty-cell">Click "Compile UKG Data" after selecting Vehicle options for all split routes.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Tab 4: Directory & Routes -->
+        <section id="tabDir" class="tab-panel card">
+          <div class="panel-header">
+            <div>
+              <h2>Employee Directory &amp; Routes Master</h2>
+              <p class="hint">Add or edit Drivers and Routes anytime. Changes save automatically and update the Audit table.</p>
+            </div>
+            <div class="dir-toolbar">
+              <input type="text" id="searchDir" class="input-control search-box" placeholder="Search driver name, ID, or WA#..." />
+              <button id="btnAddDriver" class="btn btn-primary btn-sm">+ Add Driver</button>
+              <button id="btnAddRoute" class="btn btn-success btn-sm">+ Add Route</button>
+            </div>
+          </div>
+          <div class="dir-split">
+            <div class="table-wrap">
+              <table id="tblEmpDir">
+                <thead><tr><th>UKG Name</th><th>Emp ID</th><th>Role</th><th>Terminal</th><th>DSW Aliases</th><th>Actions</th></tr></thead>
+                <tbody id="tbodyEmpDir"></tbody>
+              </table>
+            </div>
+            <div class="table-wrap">
+              <table id="tblRoutesDir">
+                <thead><tr><th>Terminal</th><th>WA#</th><th>Route Code</th><th class="num">Avg Miles</th><th>Actions</th></tr></thead>
+                <tbody id="tbodyRoutesDir"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal: Add / Edit Driver -->
+  <div id="modalDriver" class="modal hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3 id="modalDriverTitle">Add Driver</h3>
+        <button class="btn-close" data-close="modalDriver">&times;</button>
+      </div>
+      <div class="modal-body form-grid">
+        <input type="hidden" id="editDriverIdx" value="-1" />
+        <label>UKG Full Name *<input type="text" id="drvUkgName" class="input-control" placeholder="e.g. John Doe" /></label>
+        <label>UKG Employee ID *<input type="text" id="drvUkgId" class="input-control mono" placeholder="e.g. 93999" /></label>
+        <label>Role
+          <select id="drvRole" class="input-control">
+            <option value="Driver">Driver</option>
+            <option value="Helper">Helper</option>
+            <option value="Trainee">Trainee</option>
+            <option value="Manager">Manager</option>
+          </select>
+        </label>
+        <label>Terminal
+          <select id="drvTerminal" class="input-control">
+            <option value="Burbank">Burbank</option>
+            <option value="Arcadia">Arcadia</option>
+            <option value="Ventura">Ventura</option>
+          </select>
+        </label>
+        <label>DSW Aliases (semicolon-separated)<input type="text" id="drvAlias" class="input-control" placeholder="e.g. DOE,JOHN; DOE,J" /></label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary btn-sm" data-close="modalDriver">Cancel</button>
+          <button type="button" id="btnSaveDriver" class="btn btn-primary btn-sm">Save Driver</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Route -->
+  <div id="modalRoute" class="modal hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3 id="modalRouteTitle">Add Route</h3>
+        <button class="btn-close" data-close="modalRoute">&times;</button>
+      </div>
+      <div class="modal-body form-grid">
+        <input type="hidden" id="editRouteIdx" value="-1" />
+        <label>Terminal
+          <select id="rtTerminal" class="input-control">
+            <option value="Burbank">Burbank</option>
+            <option value="Arcadia">Arcadia</option>
+            <option value="Ventura">Ventura</option>
+          </select>
+        </label>
+        <label>WA# *<input type="text" id="rtWa" class="input-control mono" placeholder="e.g. 341" /></label>
+        <label>Route Code (Cost Center 2) *<input type="text" id="rtCode" class="input-control" placeholder="e.g. North Hollywood Rt" /></label>
+        <label>Historical Avg Miles<input type="number" id="rtMiles" class="input-control mono" placeholder="e.g. 65" value="0" /></label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary btn-sm" data-close="modalRoute">Cancel</button>
+          <button type="button" id="btnSaveRoute" class="btn btn-success btn-sm">Save Route</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Split Rules -->
+  <div id="modalRules" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Company Pay-Type &amp; Split Vehicle Rules</h3>
+        <button class="btn-close" data-close="modalRules">&times;</button>
+      </div>
+      <div class="modal-body">
+        <ul>
+          <li><strong>Pay Types:</strong> <code>Driver</code> = Piecerate &bull; <code>Helper / Trainee</code> = Hourly &bull; <code>Manager</code> = Salary.</li>
+          <li><strong>Same Vehicle + 2+ Piecerate Drivers:</strong> Paid as Helper (<strong>0 pieces</strong> exported to UKG).</li>
+          <li><strong>Same Vehicle + 1 Piecerate Driver + Trainee/Manager/Helper:</strong> <strong>100% of van pieces</strong> go to the Piecerate Driver.</li>
+          <li><strong>Different Vehicle + 2+ Piecerate Drivers:</strong> Route is split proportionally; each Driver gets their own share.</li>
+          <li><strong>Different Vehicle + Piecerate Driver + Trainee/Manager:</strong> Route is split proportionally; Driver gets <strong>only their own pieces</strong>.</li>
+          <li><strong>Trainee + Helper/Manager (No Driver):</strong> <strong>0 pieces</strong> regardless of vehicle.</li>
+          <li><strong>Multi-Route Consolidation:</strong> If a Driver works 2 or 3+ routes, all Disp, Large Pkg, Rtn Pkg, Miles, and Stops are combined into 1 UKG entry per category under their primary route name.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="master_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
