@@ -4,13 +4,13 @@ Complete local copy of `https://datacompiler.use-payroll.workers.dev/`, includin
 
 ## Files
 
-- `index.html` — Application shell, 4 workspace tabs, setup cards, KPI strip, and modals
-- `styles.css` — Light/dark theme variables, layout, tables, badges, and responsive styles
-- `app.js` — Client-side DSW/UKG/Directory Excel parsing, N-way split engine, largest-remainder allocation, vehicle/role rules, multi-route consolidation, `localStorage` persistence, and SheetJS exports
-- `master_data.js` — Built-in `window.MASTER_DATA` (72 routes across Burbank, Arcadia, Ventura; 119 employees)
-- `manifest.json` & `icon.svg` — PWA manifest and vector icon
-- `sw.js` — Offline-capable service worker (`dsw-compiler-v3.6`)
-- `server.mjs` — Zero-dependency Node.js local static server
+- `index.html` - Application shell, 4 workspace tabs, setup cards, KPI strip, and modals
+- `styles.css` - Light/dark theme variables, layout, tables, badges, and responsive styles
+- `app.js` - Client-side DSW/UKG/Directory Excel parsing, N-way split engine, largest-remainder allocation, vehicle/role rules, multi-route consolidation, `localStorage` persistence, and SheetJS exports
+- `master_data.js` - Built-in `window.MASTER_DATA` (72 routes across Burbank, Arcadia, Ventura; 119 employees)
+- `manifest.json` & `icon.svg` - PWA manifest and vector icon
+- `sw.js` - Offline-capable service worker (`dsw-compiler-v3.6`)
+- `server.mjs` - Zero-dependency Node.js local static server
 
 ## Run Locally
 
